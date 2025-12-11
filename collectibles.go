@@ -85,7 +85,7 @@ func (n *NavigationSystem) generateNewCollectible(fromChunkX, fromChunkZ int, ch
 			X:      selected.point.X,
 			Y:      selected.point.Y,
 			Z:      selected.point.Z,
-			Size:   2.5, // 50% smaller (was 5.0)
+			Size:   7.5, // 2.5 * 3 (3x scale)
 			Active: true,
 			ChunkX: int(selected.point.X / ChunkSize),
 			ChunkZ: int(selected.point.Z / ChunkSize),
@@ -106,9 +106,9 @@ func (n *NavigationSystem) generateNewCollectible(fromChunkX, fromChunkZ int, ch
 
 	collectible := &Collectible{
 		X:      baseX + rand.Float64()*ChunkSize,
-		Y:      40.0,
+		Y:      120.0, // 40.0 * 3
 		Z:      baseZ + rand.Float64()*ChunkSize,
-		Size:   2.5,
+		Size:   7.5,   // 2.5 * 3
 		Active: true,
 		ChunkX: targetChunkX,
 		ChunkZ: targetChunkZ,
@@ -120,18 +120,18 @@ func (n *NavigationSystem) generateNewCollectible(fromChunkX, fromChunkZ int, ch
 }
 
 func (n *NavigationSystem) generateDeliveryLocation(fromX, fromZ float64) {
-	// Generate delivery location ~6000 units away (doubled for larger world scale)
+	// Generate delivery location ~18000 units away (6000 * 3 for scale)
 	angle := rand.Float64() * 2 * math.Pi
-	distance := 5500.0 + rand.Float64()*1000.0 // 5500-6500 units away
+	distance := 16500.0 + rand.Float64()*3000.0 // 16500-19500 units away (5500-6500 * 3)
 
 	targetX := fromX + distance*math.Cos(angle)
 	targetZ := fromZ + distance*math.Sin(angle)
 
 	n.DeliveryTarget = &DeliveryLocation{
 		X:      targetX,
-		Y:      0.0, // On the ground
+		Y:      0.0,  // On the ground
 		Z:      targetZ,
-		Size:   15.0, // Large sphere
+		Size:   45.0, // Large sphere (15.0 * 3)
 		Active: true,
 	}
 
@@ -149,7 +149,7 @@ func (n *NavigationSystem) CheckCollection(airship *Airship) bool {
 		dz := airship.Z - n.CurrentTarget.Z
 		distance := math.Sqrt(dx*dx + dy*dy + dz*dz)
 
-		if distance < 10.0 { // Collection radius
+		if distance < 30.0 { // Collection radius (10.0 * 3)
 			// Collected!
 			n.CurrentTarget.Active = false
 			n.CollectedCount++
@@ -185,8 +185,8 @@ func (n *NavigationSystem) CheckDelivery(airship *Airship) bool {
 	dz := airship.Z - n.DeliveryTarget.Z
 	distance := math.Sqrt(dx*dx + dy*dy + dz*dz)
 
-	// Must be close to ground level and within radius
-	if distance < 20.0 && airship.Y < 15.0 {
+	// Must be close to ground level and within radius (3x scale)
+	if distance < 60.0 && airship.Y < 45.0 { // 20.0*3 and 15.0*3
 		// Delivery complete!
 		n.Score += 200 // 200 points for delivery
 		n.PackageCount = 0

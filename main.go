@@ -16,7 +16,7 @@ func main() {
 	// Enable MSAA for smoother edges (must be before InitWindow)
 	rl.SetConfigFlags(rl.FlagMsaa4xHint)
 
-	rl.InitWindow(ScreenWidth, ScreenHeight, "Go Flight Simulator v2.5 - Desert World")
+	rl.InitWindow(ScreenWidth, ScreenHeight, "Go Flight Simulator v2.7 - Desert World")
 	defer rl.CloseWindow()
 
 	rl.SetTargetFPS(TargetFPS)
@@ -25,6 +25,7 @@ func main() {
 	// Create game objects
 	airship := NewAirship()
 	navigation := NewNavigationSystem()
+	sandstorm := NewSandstormSystem()
 	chunks := make(map[int64]*TerrainChunk)
 
 	// Initialize camera
@@ -33,8 +34,8 @@ func main() {
 	camera.Projection = rl.CameraPerspective
 
 	// Give navigation system access to chunks after initial generation
-	// Generate initial chunks first
-	updateChunks(airship, chunks)
+	// Generate initial chunks first (starts in clear weather)
+	updateChunks(airship, chunks, sandstorm)
 	navigation.SetChunks(&chunks)
 
 	// Main game loop
@@ -51,8 +52,11 @@ func main() {
 		navigation.CheckCollection(airship)
 		navigation.CheckDelivery(airship)
 
-		// Update chunks
-		updateChunks(airship, chunks)
+		// Update chunks with dynamic render distance based on sandstorm
+		updateChunks(airship, chunks, sandstorm)
+
+		// Update sandstorm
+		sandstorm.Update(deltaTime)
 
 		// Update camera
 		updateAirshipCamera(&camera, airship)
@@ -84,23 +88,33 @@ func main() {
 			drawDeliveryLocation(navigation.DeliveryTarget)
 		}
 
+		// Draw sandstorm 3D effects
+		sandstorm.DrawEffect(airship)
+
 		rl.EndMode3D()
 
 		// Draw HUD
-		drawAirshipHUD(airship, navigation)
+		drawAirshipHUD(airship, navigation, sandstorm)
 		drawNavigationHUD(airship, navigation)
 		drawMinimap(airship, navigation, chunks)
+
+		// Draw sandstorm 2D overlay (fog and warning)
+		sandstorm.Draw2DOverlay()
 
 		rl.EndDrawing()
 	}
 }
 
-func updateChunks(airship *Airship, chunks map[int64]*TerrainChunk) {
+func updateChunks(airship *Airship, chunks map[int64]*TerrainChunk, sandstorm *SandstormSystem) {
 	currentChunkX, currentChunkZ := worldToChunk(airship.X, airship.Z)
 
+	// Calculate dynamic render distance based on weather
+	// Base is 3, storm = 1.5 (50%), clear = 6 (200%)
+	dynamicDistance := int(float64(RenderDistance) * sandstorm.GetRenderDistanceMultiplier())
+
 	// Generate chunks around player
-	for x := currentChunkX - RenderDistance; x <= currentChunkX+RenderDistance; x++ {
-		for z := currentChunkZ - RenderDistance; z <= currentChunkZ+RenderDistance; z++ {
+	for x := currentChunkX - dynamicDistance; x <= currentChunkX+dynamicDistance; x++ {
+		for z := currentChunkZ - dynamicDistance; z <= currentChunkZ+dynamicDistance; z++ {
 			key := getChunkKey(x, z)
 			if _, exists := chunks[key]; !exists {
 				chunks[key] = generateChunk(x, z)
@@ -108,21 +122,22 @@ func updateChunks(airship *Airship, chunks map[int64]*TerrainChunk) {
 		}
 	}
 
-	// Remove distant chunks
+	// Remove distant chunks (use larger distance for removal to avoid pop-in)
+	maxDistance := dynamicDistance + 2
 	for key, chunk := range chunks {
 		dx := chunk.ChunkX - currentChunkX
 		dz := chunk.ChunkZ - currentChunkZ
 
-		if abs(dx) > RenderDistance+1 || abs(dz) > RenderDistance+1 {
+		if abs(dx) > maxDistance || abs(dz) > maxDistance {
 			delete(chunks, key)
 		}
 	}
 }
 
 func updateAirshipCamera(camera *rl.Camera3D, airship *Airship) {
-	// Camera behind and above airship
-	offsetDistance := 25.0
-	offsetHeight := 10.0
+	// Camera behind and above airship (3x scale)
+	offsetDistance := 75.0 // 25.0 * 3
+	offsetHeight := 30.0   // 10.0 * 3
 
 	camX := airship.X - offsetDistance*sin(airship.Yaw)
 	camY := airship.Y + offsetHeight
@@ -144,7 +159,7 @@ func updateAirshipCamera(camera *rl.Camera3D, airship *Airship) {
 	camera.Up = rl.Vector3{X: 0.0, Y: 1.0, Z: 0.0}
 }
 
-func drawAirshipHUD(airship *Airship, nav *NavigationSystem) {
+func drawAirshipHUD(airship *Airship, nav *NavigationSystem, sandstorm *SandstormSystem) {
 	y := int32(10)
 
 	// Flight data
@@ -155,6 +170,13 @@ func drawAirshipHUD(airship *Airship, nav *NavigationSystem) {
 	rl.DrawText(fmt.Sprintf("Heading: %.0f°", radToDeg(airship.Yaw)), 10, y, 20, rl.White)
 	y += 25
 	rl.DrawText(fmt.Sprintf("Vertical: %.1f", airship.VerticalMomentum), 10, y, 20, rl.White)
+
+	// Sandstorm info
+	if sandstorm.Active {
+		y += 25
+		visibility := int(sandstorm.GetVisibilityMultiplier() * 100)
+		rl.DrawText(fmt.Sprintf("Visibility: %d%%", visibility), 10, y, 18, rl.Orange)
+	}
 
 	// Journey statistics
 	y += 40

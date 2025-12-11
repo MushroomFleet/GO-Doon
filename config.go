@@ -20,8 +20,8 @@ var (
 )
 
 const (
-	Sun1Size     = 8.0
-	Sun2Size     = 5.0
-	Sun1Distance = 500.0
-	Sun2Distance = 600.0
+	Sun1Size     = 24.0  // 8.0 * 3
+	Sun2Size     = 15.0  // 5.0 * 3
+	Sun1Distance = 1500.0 // 500.0 * 3
+	Sun2Distance = 1800.0 // 600.0 * 3
 )

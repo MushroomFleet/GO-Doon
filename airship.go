@@ -33,19 +33,19 @@ type Airship struct {
 func NewAirship() *Airship {
 	return &Airship{
 		X:                0.0,
-		Y:                50.0, // Start at medium altitude
+		Y:                150.0, // Start at medium altitude (50.0 * 3)
 		Z:                0.0,
 		Yaw:              0.0,
 		Roll:             0.0,
-		Velocity:         15.0,
-		MaxSpeed:         30.0,
-		TurnRate:         0.45, // 50% faster turns (was 0.3)
+		Velocity:         67.5,  // 15.0 * 3 * 1.5
+		MaxSpeed:         135.0, // 30.0 * 3 * 1.5 (3x scale + 50% speed increase)
+		TurnRate:         0.45,  // Keep same for maneuverability
 		RollRate:         1.0,
-		AscentRate:       8.0,
-		DescentRate:      8.0,
-		MinAltitude:      5.0,
-		MaxAltitude:      200.0,
-		ForwardMomentum:  15.0,
+		AscentRate:       24.0,  // 8.0 * 3
+		DescentRate:      24.0,  // 8.0 * 3
+		MinAltitude:      15.0,  // 5.0 * 3
+		MaxAltitude:      600.0, // 200.0 * 3
+		ForwardMomentum:  67.5,  // 15.0 * 3 * 1.5
 		VerticalMomentum: 0.0,
 	}
 }

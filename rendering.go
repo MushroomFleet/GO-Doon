@@ -7,8 +7,8 @@ import (
 )
 
 func drawAirshipModel(airship *Airship) {
-	// Draw silver sphere representing the airship (50% larger than original 4.0 cube)
-	airshipSize := float32(6.0) // 50% larger
+	// Draw silver sphere representing the airship (3x scale)
+	airshipSize := float32(18.0) // 6.0 * 3
 
 	rl.DrawSphere(
 		rl.Vector3{X: float32(airship.X), Y: float32(airship.Y), Z: float32(airship.Z)},
@@ -29,10 +29,10 @@ func drawAirshipModel(airship *Airship) {
 func drawSkybox(airship *Airship) {
 	// Draw cyan sky background (already set with ClearBackground)
 
-	// Calculate sun positions relative to airship
+	// Calculate sun positions relative to airship (3x scale)
 	// Sun 1 (larger, primary)
 	sun1X := airship.X + Sun1Distance*math.Cos(0.5)
-	sun1Y := 150.0
+	sun1Y := 450.0 // 150.0 * 3
 	sun1Z := airship.Z + Sun1Distance*math.Sin(0.5)
 
 	rl.DrawSphere(
@@ -43,7 +43,7 @@ func drawSkybox(airship *Airship) {
 
 	// Sun 2 (smaller, secondary)
 	sun2X := airship.X + Sun2Distance*math.Cos(2.0)
-	sun2Y := 120.0
+	sun2Y := 360.0 // 120.0 * 3
 	sun2Z := airship.Z + Sun2Distance*math.Sin(2.0)
 
 	rl.DrawSphere(
@@ -119,8 +119,17 @@ func drawCollectible(collectible *Collectible) {
 	time := rl.GetTime()
 	scale := 1.0 + 0.2*math.Sin(float64(time)*3.0)
 
-	// Draw glow layers (bloom-like effect)
-	for i := 3; i > 0; i-- {
+	// Draw main cube first (solid)
+	rl.DrawCube(
+		rl.Vector3{X: float32(collectible.X), Y: float32(collectible.Y), Z: float32(collectible.Z)},
+		float32(collectible.Size*scale),
+		float32(collectible.Size*scale),
+		float32(collectible.Size*scale),
+		ColorPickup,
+	)
+
+	// Draw glow layers on top (bloom-like effect)
+	for i := 1; i <= 3; i++ {
 		glowScale := scale * (1.0 + float64(i)*0.2)
 		glowAlpha := float32(0.15 / float64(i))
 
@@ -132,15 +141,6 @@ func drawCollectible(collectible *Collectible) {
 			rl.Fade(ColorPickup, glowAlpha),
 		)
 	}
-
-	// Draw main cube
-	rl.DrawCube(
-		rl.Vector3{X: float32(collectible.X), Y: float32(collectible.Y), Z: float32(collectible.Z)},
-		float32(collectible.Size*scale),
-		float32(collectible.Size*scale),
-		float32(collectible.Size*scale),
-		ColorPickup,
-	)
 
 	// Draw rotating wireframe
 	rl.DrawCubeWires(
@@ -261,28 +261,32 @@ func drawMinimap(airship *Airship, nav *NavigationSystem, chunks map[int64]*Terr
 	centerX := minimapX + minimapSize/2
 	centerY := minimapY + minimapSize/2
 
-	// Draw rendered chunks (no fog of war)
+	// Draw rendered chunks (no fog of war) - clipped to minimap bounds
 	currentChunkX, currentChunkZ := worldToChunk(airship.X, airship.Z)
 	for x := currentChunkX - RenderDistance; x <= currentChunkX+RenderDistance; x++ {
 		for z := currentChunkZ - RenderDistance; z <= currentChunkZ+RenderDistance; z++ {
 			key := getChunkKey(x, z)
 			if _, exists := chunks[key]; exists {
-				// Calculate position relative to player
-				relX := (float64(x)*ChunkSize - airship.X) / minimapScale
-				relZ := (float64(z)*ChunkSize - airship.Z) / minimapScale
+				// Calculate chunk center position relative to player
+				chunkCenterX := float64(x)*ChunkSize + ChunkSize/2
+				chunkCenterZ := float64(z)*ChunkSize + ChunkSize/2
+				relX := (chunkCenterX - airship.X) / minimapScale
+				relZ := (chunkCenterZ - airship.Z) / minimapScale
 
-				// Draw chunk as a small rectangle
-				chunkScreenX := centerX + int32(relX)
-				chunkScreenY := centerY + int32(relZ)
-				chunkScreenSize := int32(ChunkSize / minimapScale)
+				screenX := centerX + int32(relX)
+				screenY := centerY + int32(relZ)
 
-				rl.DrawRectangle(
-					chunkScreenX,
-					chunkScreenY,
-					chunkScreenSize,
-					chunkScreenSize,
-					rl.Fade(ColorSand, 0.3),
-				)
+				// Only draw small dot if within minimap bounds
+				if screenX >= minimapX && screenX <= minimapX+minimapSize &&
+					screenY >= minimapY && screenY <= minimapY+minimapSize {
+					rl.DrawRectangle(
+						screenX-2,
+						screenY-2,
+						4,
+						4,
+						rl.Fade(ColorSand, 0.5),
+					)
+				}
 			}
 		}
 	}

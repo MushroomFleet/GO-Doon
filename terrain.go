@@ -32,8 +32,8 @@ type TerrainObject struct {
 }
 
 const (
-	ChunkSize      = 100.0
-	RenderDistance = 3 // Chunks in each direction
+	ChunkSize      = 300.0 // 3x scale increase
+	RenderDistance = 3     // Chunks in each direction
 )
 
 func generateChunk(chunkX, chunkZ int) *TerrainChunk {
@@ -60,17 +60,17 @@ func generateChunk(chunkX, chunkZ int) *TerrainChunk {
 		numRocks := rng.Intn(5) + 3 // 3-7 rocks per cluster
 
 		for i := 0; i < numRocks; i++ {
-			// Rocks spawn close to cluster center (300% further apart)
-			offsetX := (rng.Float64() - 0.5) * 60.0 // Was 20.0, now 60.0 (3x)
-			offsetZ := (rng.Float64() - 0.5) * 60.0
+			// Rocks spawn close to cluster center (3x scale)
+			offsetX := (rng.Float64() - 0.5) * 180.0 // 60.0 * 3
+			offsetZ := (rng.Float64() - 0.5) * 180.0
 
 			rock := TerrainObject{
 				X:     clusterX + offsetX,
-				Y:     rng.Float64()*4.0 + 1.5,
+				Y:     rng.Float64()*12.0 + 4.5,  // 4.0*3 + 1.5*3
 				Z:     clusterZ + offsetZ,
-				SizeX: rng.Float64()*7.5 + 5.0,
-				SizeY: rng.Float64()*10.0 + 5.0,
-				SizeZ: rng.Float64()*7.5 + 5.0,
+				SizeX: rng.Float64()*22.5 + 15.0, // 7.5*3 + 5.0*3
+				SizeY: rng.Float64()*30.0 + 15.0, // 10.0*3 + 5.0*3
+				SizeZ: rng.Float64()*22.5 + 15.0, // 7.5*3 + 5.0*3
 				Type:  TerrainRock,
 			}
 			chunk.Objects = append(chunk.Objects, rock)
@@ -81,46 +81,46 @@ func generateChunk(chunkX, chunkZ int) *TerrainChunk {
 			// Add 2-4 buildings on top of each rock - all at same height
 			numBuildings := rng.Intn(3) + 2
 			for j := 0; j < numBuildings; j++ {
-				buildingSizeY := rng.Float64()*2.0 + 1.5
+				buildingSizeY := rng.Float64()*6.0 + 4.5 // 2.0*3 + 1.5*3
 				building := TerrainObject{
 					X:          rock.X + (rng.Float64()-0.5)*rock.SizeX*0.8,
 					Y:          rockTopY + buildingSizeY/2, // All buildings at same height on rock surface
 					Z:          rock.Z + (rng.Float64()-0.5)*rock.SizeZ*0.8,
-					SizeX:      rng.Float64()*1.5 + 1.0,
+					SizeX:      rng.Float64()*4.5 + 3.0, // 1.5*3 + 1.0*3
 					SizeY:      buildingSizeY,
-					SizeZ:      rng.Float64()*1.5 + 1.0,
+					SizeZ:      rng.Float64()*4.5 + 3.0, // 1.5*3 + 1.0*3
 					Type:       TerrainRock,
 					IsBuilding: true,
 				}
 				chunk.Objects = append(chunk.Objects, building)
 
-				// Add spawn point above this building
+				// Add spawn point above this building (3x scale)
 				chunk.SpawnPoints = append(chunk.SpawnPoints, SpawnPoint{
 					X: building.X,
-					Y: building.Y + building.SizeY/2 + 15.0, // 15 units above building
+					Y: building.Y + building.SizeY/2 + 45.0, // 15.0 * 3
 					Z: building.Z,
 				})
 			}
 
-			// Also add spawn point above the rock itself
+			// Also add spawn point above the rock itself (3x scale)
 			chunk.SpawnPoints = append(chunk.SpawnPoints, SpawnPoint{
 				X: rock.X,
-				Y: rockTopY + 20.0, // 20 units above rock surface
+				Y: rockTopY + 60.0, // 20.0 * 3
 				Z: rock.Z,
 			})
 		}
 	}
 
-	// Generate sand dunes (small height variations)
+	// Generate sand dunes (small height variations) - 3x scale
 	numDunes := rng.Intn(5) + 2
 	for i := 0; i < numDunes; i++ {
 		dune := TerrainObject{
 			X:     baseX + rng.Float64()*ChunkSize,
-			Y:     0.5,
+			Y:     1.5,                            // 0.5 * 3
 			Z:     baseZ + rng.Float64()*ChunkSize,
-			SizeX: rng.Float64()*20.0 + 15.0,
-			SizeY: rng.Float64()*2.0 + 1.0,
-			SizeZ: rng.Float64()*20.0 + 15.0,
+			SizeX: rng.Float64()*60.0 + 45.0, // 20.0*3 + 15.0*3
+			SizeY: rng.Float64()*6.0 + 3.0,   // 2.0*3 + 1.0*3
+			SizeZ: rng.Float64()*60.0 + 45.0, // 20.0*3 + 15.0*3
 			Type:  TerrainSand,
 		}
 		chunk.Objects = append(chunk.Objects, dune)
