@@ -53,8 +53,39 @@ func drawSkybox(airship *Airship) {
 	)
 }
 
-func drawTerrain(chunk *TerrainChunk) {
+func drawTerrainWithHeatHaze(chunk *TerrainChunk, airship *Airship) {
+	time := float64(rl.GetTime())
+
 	for _, obj := range chunk.Objects {
+		// Calculate distance from airship to object
+		dx := obj.X - airship.X
+		dz := obj.Z - airship.Z
+		distance := math.Sqrt(dx*dx + dz*dz)
+
+		// Heat haze effect parameters
+		const hazeStartDistance = 600.0  // Start haze at 600 units (2 chunks away)
+		const hazeMaxDistance = 1200.0   // Max haze at 1200 units (4 chunks away)
+		const hazeStrength = 4.0         // Maximum vertical offset in units
+		const hazeSpeed = 0.8            // Animation speed
+		const hazeFrequency = 0.015      // Wave frequency
+
+		// Calculate haze intensity based on distance
+		var hazeIntensity float64 = 0.0
+		if distance > hazeStartDistance {
+			hazeIntensity = (distance - hazeStartDistance) / (hazeMaxDistance - hazeStartDistance)
+			if hazeIntensity > 1.0 {
+				hazeIntensity = 1.0
+			}
+		}
+
+		// Apply wavy heat haze offset to Y position
+		var yOffset float64 = 0.0
+		if hazeIntensity > 0.0 {
+			// Create wavy distortion using multiple sine waves
+			wave1 := math.Sin(obj.X*hazeFrequency + time*hazeSpeed)
+			wave2 := math.Cos(obj.Z*hazeFrequency*0.7 + time*hazeSpeed*1.3)
+			yOffset = (wave1 + wave2*0.5) * hazeStrength * hazeIntensity
+		}
 		var color rl.Color
 		var ambientFactor float32 = 1.0
 
@@ -77,8 +108,16 @@ func drawTerrain(chunk *TerrainChunk) {
 			A: color.A,
 		}
 
+		// Apply distance fade for far objects (atmospheric perspective)
+		var fadeAlpha float32 = 1.0
+		if hazeIntensity > 0.5 {
+			fadeAlpha = 1.0 - float32((hazeIntensity-0.5)*0.4) // Max 20% fade
+		}
+		litColor.A = uint8(float32(litColor.A) * fadeAlpha)
+
+		// Draw cube with heat haze Y offset applied
 		rl.DrawCube(
-			rl.Vector3{X: float32(obj.X), Y: float32(obj.Y), Z: float32(obj.Z)},
+			rl.Vector3{X: float32(obj.X), Y: float32(obj.Y + yOffset), Z: float32(obj.Z)},
 			float32(obj.SizeX),
 			float32(obj.SizeY),
 			float32(obj.SizeZ),
@@ -86,8 +125,9 @@ func drawTerrain(chunk *TerrainChunk) {
 		)
 
 		// Draw simple shadow plane below objects (cheap shadow effect)
+		// Raised to 0.5 to eliminate Z-fighting with ground plane
 		if obj.Type == TerrainRock || obj.IsBuilding {
-			shadowY := float32(0.1) // Just above ground
+			shadowY := float32(0.5) // Raised above ground to prevent z-fighting
 			shadowSize := float32(math.Max(obj.SizeX, obj.SizeZ) * 1.2)
 
 			rl.DrawPlane(
@@ -97,7 +137,61 @@ func drawTerrain(chunk *TerrainChunk) {
 			)
 		}
 
-		// Draw wireframe for buildings
+		// Draw wireframe for buildings (with heat haze offset)
+		if obj.IsBuilding {
+			rl.DrawCubeWires(
+				rl.Vector3{X: float32(obj.X), Y: float32(obj.Y + yOffset), Z: float32(obj.Z)},
+				float32(obj.SizeX),
+				float32(obj.SizeY),
+				float32(obj.SizeZ),
+				rl.Fade(rl.Black, fadeAlpha),
+			)
+		}
+	}
+}
+
+// drawTerrain - original function kept for backwards compatibility
+func drawTerrain(chunk *TerrainChunk) {
+	for _, obj := range chunk.Objects {
+		var color rl.Color
+		var ambientFactor float32 = 1.0
+
+		if obj.IsBuilding {
+			color = ColorBuilding
+			ambientFactor = 0.9
+		} else if obj.Type == TerrainRock {
+			color = ColorRock
+			ambientFactor = 0.85
+		} else {
+			color = ColorSand
+			ambientFactor = 1.0
+		}
+
+		litColor := rl.Color{
+			R: uint8(float32(color.R) * ambientFactor),
+			G: uint8(float32(color.G) * ambientFactor),
+			B: uint8(float32(color.B) * ambientFactor),
+			A: color.A,
+		}
+
+		rl.DrawCube(
+			rl.Vector3{X: float32(obj.X), Y: float32(obj.Y), Z: float32(obj.Z)},
+			float32(obj.SizeX),
+			float32(obj.SizeY),
+			float32(obj.SizeZ),
+			litColor,
+		)
+
+		if obj.Type == TerrainRock || obj.IsBuilding {
+			shadowY := float32(0.5) // Raised to prevent z-fighting
+			shadowSize := float32(math.Max(obj.SizeX, obj.SizeZ) * 1.2)
+			rl.DrawPlane(
+				rl.Vector3{X: float32(obj.X), Y: shadowY, Z: float32(obj.Z)},
+				rl.Vector2{X: shadowSize, Y: shadowSize},
+				rl.Fade(rl.Black, 0.3),
+			)
+		}
+
 		if obj.IsBuilding {
 			rl.DrawCubeWires(
 				rl.Vector3{X: float32(obj.X), Y: float32(obj.Y), Z: float32(obj.Z)},

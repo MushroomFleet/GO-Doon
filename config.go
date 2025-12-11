@@ -20,8 +20,8 @@ var (
 )
 
 const (
-	Sun1Size     = 24.0  // 8.0 * 3
-	Sun2Size     = 15.0  // 5.0 * 3
-	Sun1Distance = 1500.0 // 500.0 * 3
-	Sun2Distance = 1800.0 // 600.0 * 3
+	Sun1Size     = 80.0   // Increased proportionally with distance (24 * 3.3)
+	Sun2Size     = 50.0   // Increased proportionally with distance (15 * 3.3)
+	Sun1Distance = 5000.0 // Increased to be beyond max render distance (1800 * 2.8)
+	Sun2Distance = 6000.0 // Increased to be beyond max render distance (1800 * 3.3)
 )

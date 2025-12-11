@@ -75,9 +75,9 @@ func main() {
 		// Draw ground plane
 		drawGroundPlane(airship)
 
-		// Draw terrain
+		// Draw terrain with heat haze effect
 		for _, chunk := range chunks {
-			drawTerrain(chunk)
+			drawTerrainWithHeatHaze(chunk, airship)
 		}
 
 		// Draw airship model
