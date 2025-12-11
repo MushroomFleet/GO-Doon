@@ -26,6 +26,8 @@ func main() {
 	airship := NewAirship()
 	navigation := NewNavigationSystem()
 	sandstorm := NewSandstormSystem()
+	// postProcess := NewPostProcessing()
+	// defer postProcess.Close()
 	chunks := make(map[int64]*TerrainChunk)
 
 	// Initialize camera
@@ -67,7 +69,7 @@ func main() {
 
 		rl.BeginMode3D(camera)
 
-		// Draw skybox elements
+		// Draw skybox
 		drawSkybox(airship)
 
 		// Draw ground plane
